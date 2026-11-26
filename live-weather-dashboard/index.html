@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Weather Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="src/demo-data.js"></script>
+  <script defer src="src/weather-api.js"></script>
+  <script defer src="src/app.js"></script>
+</head>
+<body data-weather="clear-day">
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <main class="dashboard">
+    <!-- Top Header & Controls -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
+          </svg>
+        </div>
+        <div>
+          <h1>Live Weather Dashboard</h1>
+          <p class="subtitle">Real-time OpenWeatherMap conditions &amp; 5-day forecast</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="modeBadge" class="mode-badge mode-badge--demo" title="Current data source">
+          Demo Mode
+        </span>
+
+        <div class="unit-toggle" role="group" aria-label="Temperature unit">
+          <button type="button" id="unitMetricBtn" class="unit-btn is-active" data-unit="metric" aria-pressed="true">
+            °C
+          </button>
+          <button type="button" id="unitImperialBtn" class="unit-btn" data-unit="imperial" aria-pressed="false">
+            °F
+          </button>
+        </div>
+
+        <button
+          type="button"
+          id="toggleSettingsBtn"
+          class="btn btn--ghost"
+          aria-expanded="false"
+          aria-controls="apiSettingsPanel"
+        >
+          API Key
+        </button>
+      </div>
+    </header>
+
+    <!-- Collapsible API Key & Mode Panel -->
+    <section id="apiSettingsPanel" class="card settings-panel" hidden>
+      <div class="settings-header">
+        <div>
+          <h2>OpenWeatherMap API Configuration</h2>
+          <p class="settings-help">
+            Enter your free OpenWeatherMap API key (saved locally in your browser's
+            <code>localStorage</code>) to fetch live REST data, or keep Demo Mode active to explore immediately.
+          </p>
+        </div>
+        <label class="switch-label" for="demoModeToggle">
+          <input type="checkbox" id="demoModeToggle" />
+          <span>Use Demo Mode</span>
+        </label>
+      </div>
+
+      <form id="apiKeyForm" class="api-key-form" novalidate>
+        <div class="input-group">
+          <label class="sr-only" for="apiKeyInput">OpenWeatherMap API Key</label>
+          <input
+            type="password"
+            id="apiKeyInput"
+            placeholder="Paste your OpenWeatherMap API key..."
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button type="button" id="toggleKeyVisibilityBtn" class="btn btn--icon" aria-label="Show API key">
+            Show
+          </button>
+        </div>
+        <button type="submit" class="btn btn--primary">Save Key &amp; Go Live</button>
+        <button type="button" id="clearApiKeyBtn" class="btn btn--ghost">Clear Key</button>
+      </form>
+      <p id="settingsStatus" class="settings-status" aria-live="polite"></p>
+    </section>
+
+    <!-- Search Bar & Quick Cities -->
+    <section class="search-section" aria-label="City weather search">
+      <form id="searchForm" class="search-form" novalidate>
+        <div class="search-input-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <label class="sr-only" for="cityInput">Search city name</label>
+          <input
+            type="search"
+            id="cityInput"
+            name="city"
+            placeholder="Search city (e.g., London, Tokyo, New York, Karachi)..."
+            autocomplete="off"
+            required
+          />
+        </div>
+        <button type="submit" id="searchBtn" class="btn btn--primary">
+          Search
+        </button>
+        <button
+          type="button"
+          id="geoBtn"
+          class="btn btn--ghost"
+          title="Use my current location"
+          aria-label="Use my current location"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" aria-hidden="true">
+            <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
+            <circle cx="12" cy="12" r="5" />
+          </svg>
+          <span class="geo-label">My Location</span>
+        </button>
+      </form>
+
+      <div id="recentCities" class="recent-cities" aria-label="Quick city selections"></div>
+    </section>
+
+    <!-- Loading Spinner State -->
+    <section id="loadingState" class="card status-card" role="status" aria-live="polite" hidden>
+      <div class="spinner" aria-hidden="true"></div>
+      <div>
+        <p id="loadingText" class="status-title">Fetching live weather data...</p>
+        <p class="status-subtitle">Connecting to OpenWeatherMap REST API</p>
+      </div>
+    </section>
+
+    <!-- Network / Validation Error Banner -->
+    <section id="errorBanner" class="card error-banner" role="alert" aria-live="assertive" hidden>
+      <div class="error-content">
+        <div class="error-icon" aria-hidden="true">!</div>
+        <div>
+          <h2 id="errorTitle">Unable to load weather data</h2>
+          <p id="errorMessage"></p>
+        </div>
+      </div>
+      <div class="error-actions">
+        <button type="button" id="retryBtn" class="btn btn--primary">Retry</button>
+        <button type="button" id="useDemoFallbackBtn" class="btn btn--ghost" hidden>
+          Switch to Demo Mode
+        </button>
+      </div>
+    </section>
+
+    <!-- Main Weather Content -->
+    <section id="weatherContent" class="weather-content" aria-live="polite">
+      <!-- Current Weather Card -->
+      <article class="card current-weather">
+        <div class="current-main">
+          <div class="location-meta">
+            <div class="city-row">
+              <h2 id="cityName">--</h2>
+              <span id="countryBadge" class="country-badge">--</span>
+            </div>
+            <p id="observedAt" class="observed-at">--</p>
+            <p id="weatherDescription" class="weather-description">--</p>
+          </div>
+
+          <div class="temp-display">
+            <div id="weatherIconWrap" class="weather-icon-wrap">
+              <img id="weatherIcon" src="" alt="" width="96" height="96" hidden />
+              <div id="weatherSvgFallback" class="weather-svg-fallback" aria-hidden="true"></div>
+            </div>
+            <div class="temp-values">
+              <span id="currentTemp" class="current-temp">--</span>
+              <span id="feelsLike" class="feels-like">Feels like --</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-tile">
+            <span class="metric-label">Humidity</span>
+            <strong id="humidityValue" class="metric-value">--%</strong>
+            <span class="metric-hint">Relative moisture</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">Wind Speed</span>
+            <strong id="windValue" class="metric-value">--</strong>
+            <span id="windDirection" class="metric-hint">Direction --</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">High / Low</span>
+            <strong id="tempRangeValue" class="metric-value">-- / --</strong>
+            <span class="metric-hint">Current range</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">Pressure</span>
+            <strong id="pressureValue" class="metric-value">-- hPa</strong>
+            <span id="visibilityValue" class="metric-hint">Visibility --</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- 5-Day Forecast Section -->
+      <section class="forecast-section" aria-label="5-Day Weather Forecast">
+        <div class="section-heading">
+          <h3>5-Day Forecast</h3>
+          <span id="forecastSourceNote" class="section-note">Daily summary from 3-hour intervals</span>
+        </div>
+        <div id="forecastGrid" class="forecast-grid"></div>
+      </section>
+    </section>
+  </main>
+</body>
+</html>
